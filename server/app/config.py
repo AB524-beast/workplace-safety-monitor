@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:8080,http://127.0.0.1:8080"
 
     snapshot_dir: str = "./data/snapshots"
+    clip_model: str = "ViT-B-32"
+    clip_pretrained: str = "laion2b_s34b_b79k"
     duplicate_sim_threshold: float = 0.95
     duplicate_window_seconds: int = 30
     timestamp_skew_seconds: int = 60

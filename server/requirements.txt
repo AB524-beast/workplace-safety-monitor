@@ -11,3 +11,5 @@ slowapi==0.1.9
 python-multipart==0.0.19
 httpx==0.28.1
 pytest==8.3.4
+numpy==1.26.4
+open-clip-torch==2.29.0
