@@ -7,9 +7,9 @@ from sqlalchemy import text
 
 from app.config import settings
 from app.db import SessionLocal
-from app.routes import auth
+from app.routes import auth, devices
 
-app = FastAPI(title="Secure Workplace Safety Monitor API", version="0.2.0")
+app = FastAPI(title="Secure Workplace Safety Monitor API", version="0.3.0")
 
 app.state.limiter = auth.limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
@@ -45,3 +45,4 @@ def healthz() -> dict[str, str]:
 
 
 app.include_router(auth.router)
+app.include_router(devices.router)
