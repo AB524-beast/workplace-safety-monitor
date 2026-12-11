@@ -1,0 +1,30 @@
+﻿# Environments & secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Node / Vite
+node_modules/
+dist/
+*.local
+
+# Runtime snapshots, local weights & media
+data/snapshots/
+*.pt
+*.onnx
+*.mp4
+*.avi
+!data/.gitkeep
+
+# OS & editor
+.DS_Store
+Thumbs.db
