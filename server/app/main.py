@@ -1,4 +1,5 @@
-﻿from fastapi import FastAPI, Request, Response
+﻿from contextlib import asynccontextmanager
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
@@ -7,9 +8,18 @@ from sqlalchemy import text
 
 from app.config import settings
 from app.db import SessionLocal
-from app.routes import auth, devices
+from app.routes import auth, devices, events, search, stats, ws
+from app.vector_index import vector_index
 
-app = FastAPI(title="Secure Workplace Safety Monitor API", version="0.3.0")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    with SessionLocal() as db:
+        vector_index.load_from_db(db)
+    yield
+
+
+app = FastAPI(title="Secure Workplace Safety Monitor API", version="0.5.0", lifespan=lifespan)
 
 app.state.limiter = auth.limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
@@ -46,3 +56,7 @@ def healthz() -> dict[str, str]:
 
 app.include_router(auth.router)
 app.include_router(devices.router)
+app.include_router(events.router)
+app.include_router(search.router)
+app.include_router(stats.router)
+app.include_router(ws.router)
