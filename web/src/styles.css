@@ -1,0 +1,178 @@
+:root {
+font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+color: #161b22;
+background: #f4f6f8;
+}
+
+* {
+box-sizing: border-box;
+}
+
+body {
+margin: 0;
+}
+
+.login-shell {
+min-height: 100vh;
+display: grid;
+place-items: center;
+padding: 1rem;
+}
+
+.login-card {
+width: 100%;
+max-width: 380px;
+background: #ffffff;
+border: 1px solid #d0d7de;
+border-radius: 8px;
+padding: 1.5rem;
+display: grid;
+gap: 0.9rem;
+}
+
+.login-card h1 {
+margin: 0;
+font-size: 1.25rem;
+}
+
+label {
+display: grid;
+gap: 0.35rem;
+font-size: 0.875rem;
+font-weight: 600;
+}
+
+input, select {
+padding: 0.45rem 0.6rem;
+border: 1px solid #c6ced6;
+border-radius: 6px;
+font-size: 0.9rem;
+background: #ffffff;
+}
+
+button {
+padding: 0.5rem 0.85rem;
+border: 1px solid #1f6feb;
+background: #1f6feb;
+color: #ffffff;
+border-radius: 6px;
+font-weight: 600;
+cursor: pointer;
+}
+
+button:disabled {
+opacity: 0.6;
+cursor: not-allowed;
+}
+
+button.secondary {
+background: #ffffff;
+color: #161b22;
+border-color: #c6ced6;
+}
+
+.app-shell {
+max-width: 1160px;
+margin: 0 auto;
+padding: 1.5rem 1rem 3rem;
+display: grid;
+gap: 1rem;
+}
+
+.topbar {
+display: flex;
+justify-content: space-between;
+align-items: center;
+flex-wrap: wrap;
+gap: 1rem;
+}
+
+.topbar h1 {
+margin: 0 0 0.4rem;
+font-size: 1.4rem;
+}
+
+.status-row, .actions {
+display: flex;
+gap: 0.5rem;
+align-items: center;
+flex-wrap: wrap;
+}
+
+.pill, .badge {
+display: inline-block;
+padding: 0.2rem 0.55rem;
+border-radius: 999px;
+font-size: 0.78rem;
+font-weight: 600;
+background: #e6edf3;
+}
+
+.pill-ok, .badge-ack {
+background: #dafbe1;
+color: #116329;
+}
+
+.pill-warn, .badge-open {
+background: #ffebe9;
+color: #a40e26;
+}
+
+.panel {
+background: #ffffff;
+border: 1px solid #d0d7de;
+border-radius: 8px;
+padding: 1rem;
+}
+
+.panel h2 {
+margin: 0 0 0.75rem;
+font-size: 1.05rem;
+}
+
+.filters-panel {
+display: flex;
+flex-wrap: wrap;
+gap: 0.9rem;
+align-items: end;
+}
+
+.table-wrap {
+overflow-x: auto;
+}
+
+table {
+width: 100%;
+border-collapse: collapse;
+font-size: 0.9rem;
+}
+
+th, td {
+text-align: left;
+padding: 0.6rem;
+border-bottom: 1px solid #e6edf3;
+vertical-align: middle;
+}
+
+.event-crop {
+width: 72px;
+height: 48px;
+object-fit: cover;
+border-radius: 4px;
+border: 1px solid #d0d7de;
+display: block;
+}
+
+.crop-fallback, .muted, .empty-cell {
+color: #57606a;
+font-size: 0.85rem;
+}
+
+.error-banner {
+background: #ffebe9;
+border: 1px solid #ff8182;
+color: #a40e26;
+padding: 0.65rem 0.85rem;
+border-radius: 6px;
+font-size: 0.88rem;
+}
