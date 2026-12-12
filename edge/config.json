@@ -1,0 +1,19 @@
+{
+"model_path": "yolov8n.pt",
+"person_confidence": 0.45,
+"helmet_confidence": 0.45,
+"cooldown_seconds": 10.0,
+"max_crop_bytes": 102400,
+"zones": [
+{
+  "name": "press_zone",
+  "event_type": "zone_intrusion",
+  "polygon": [
+    [120, 120],
+    [520, 120],
+    [520, 420],
+    [120, 420]
+  ]
+}
+]
+}
