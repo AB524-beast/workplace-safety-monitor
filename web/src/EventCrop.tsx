@@ -3,19 +3,20 @@ import { fetchAuthenticatedCropUrl } from "./api";
 import { SafetyEvent } from "./types";
 
 interface EventCropProps {
-token: string;
+token: string | null;
 event: SafetyEvent;
 }
 
 export function EventCrop({ token, event }: EventCropProps) {
-const [objectUrl, setObjectUrl] = useState<string | null>(null);
+const [src, setSrc] = useState<string | null>(null);
 const [failed, setFailed] = useState(false);
 
 useEffect(() => {
 let active = true;
-let createdUrl: string | null = null;
+let objectUrl: string | null = null;
+
 setFailed(false);
-setObjectUrl(null);
+setSrc(null);
 
 fetchAuthenticatedCropUrl(token, event)
   .then((url) => {
@@ -23,12 +24,12 @@ fetchAuthenticatedCropUrl(token, event)
       if (url) URL.revokeObjectURL(url);
       return;
     }
-    if (url) {
-      createdUrl = url;
-      setObjectUrl(url);
-    } else {
+    if (!url) {
       setFailed(true);
+      return;
     }
+    objectUrl = url;
+    setSrc(url);
   })
   .catch(() => {
     if (active) setFailed(true);
@@ -36,15 +37,30 @@ fetchAuthenticatedCropUrl(token, event)
 
 return () => {
   active = false;
-  if (createdUrl) URL.revokeObjectURL(createdUrl);
+  if (objectUrl) URL.revokeObjectURL(objectUrl);
 };
-}, [token, event.id, event.image_url, event.crop_url]);
+}, [token, event]);
 
 if (failed) {
-return <span className="crop-fallback">Crop unavailable</span>;
+return <span style={{ color: "#64748b", fontSize: "0.85rem" }}>No crop</span>;
 }
-if (!objectUrl) {
-return <span className="crop-fallback">Loading crop...</span>;
+if (!src) {
+return <span style={{ color: "#64748b", fontSize: "0.85rem" }}>Loading...</span>;
 }
-return <img className="event-crop" src={objectUrl} alt={`Event ${event.id} crop`} />;
+return (
+<a href={src} target="_blank" rel="noreferrer">
+  <img
+    src={src}
+    alt={`Event ${event.id}`}
+    style={{
+      width: 72,
+      height: 54,
+      objectFit: "cover",
+      borderRadius: 6,
+      border: "1px solid #cbd5e1",
+      display: "block",
+    }}
+  />
+</a>
+);
 }

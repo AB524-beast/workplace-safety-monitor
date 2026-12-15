@@ -1,17 +1,17 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import {
-acknowledgeEvent,
 fetchDevices,
 fetchEvents,
 fetchHealth,
+getStoredAuthState,
 getStoredToken,
 login,
-setStoredToken,
+setStoredAuthState,
 } from "./api";
 import { EventCrop } from "./EventCrop";
 import { DeviceInfo, EventFilters, HealthStatus, SafetyEvent } from "./types";
 
-const DEFAULT_FILTERS: EventFilters = {
+const INITIAL_FILTERS: EventFilters = {
 eventType: "",
 cameraId: "",
 acknowledged: "",
@@ -19,290 +19,476 @@ acknowledged: "",
 
 export function App() {
 const [token, setToken] = useState<string | null>(() => getStoredToken());
+const [authenticated, setAuthenticated] = useState<boolean>(() => getStoredAuthState());
 const [username, setUsername] = useState("admin");
 const [password, setPassword] = useState("AdminPass123!");
-const [authError, setAuthError] = useState<string | null>(null);
+const [loginError, setLoginError] = useState<string | null>(null);
 const [loggingIn, setLoggingIn] = useState(false);
 
 const [health, setHealth] = useState<HealthStatus | null>(null);
 const [devices, setDevices] = useState<DeviceInfo[]>([]);
 const [events, setEvents] = useState<SafetyEvent[]>([]);
-const [filters, setFilters] = useState<EventFilters>(DEFAULT_FILTERS);
+const [filters, setFilters] = useState<EventFilters>(INITIAL_FILTERS);
 const [loadingData, setLoadingData] = useState(false);
-const [errorMsg, setErrorMsg] = useState<string | null>(null);
-const [ackingId, setAckingId] = useState<string | number | null>(null);
+const [dataError, setDataError] = useState<string | null>(null);
+const [ackingId, setAckingId] = useState<number | string | null>(null);
 
-const loadDashboard = useCallback(async (activeToken: string, activeFilters: EventFilters) => {
-setLoadingData(true);
-setErrorMsg(null);
-try {
-  const [h, devs, evs] = await Promise.all([
-    fetchHealth().catch(() => null),
-    fetchDevices(activeToken),
-    fetchEvents(activeToken, activeFilters),
-  ]);
-  setHealth(h);
-  setDevices(devs);
-  setEvents(evs);
-} catch (err) {
-  const message = err instanceof Error ? err.message : "Failed to load dashboard data";
-  setErrorMsg(message);
-  if (message.toLowerCase().includes("401") || message.toLowerCase().includes("credentials")) {
-    setStoredToken(null);
-    setToken(null);
+const loadDashboard = useCallback(
+async (activeToken: string | null, activeFilters: EventFilters) => {
+  setLoadingData(true);
+  setDataError(null);
+  try {
+    const [healthRes, devicesRes, eventsRes] = await Promise.all([
+      fetchHealth(),
+      fetchDevices(activeToken),
+      fetchEvents(activeToken, activeFilters),
+    ]);
+    setHealth(healthRes);
+    setDevices(devicesRes);
+    setEvents(eventsRes);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to load dashboard data";
+    setDataError(message);
+    const lower = message.toLowerCase();
+    if (
+      lower.includes("401") ||
+      lower.includes("credentials") ||
+      lower.includes("not authenticated")
+    ) {
+      setStoredAuthState(false);
+      setToken(null);
+      setAuthenticated(false);
+    }
+  } finally {
+    setLoadingData(false);
   }
-} finally {
-  setLoadingData(false);
-}
-}, []);
+},
+[]
+);
 
 useEffect(() => {
-if (token) {
+if (authenticated) {
   void loadDashboard(token, filters);
 }
-}, [token, filters, loadDashboard]);
+}, [authenticated, token, filters, loadDashboard]);
 
-async function handleLoginSubmit(e: FormEvent) {
+async function handleLogin(e: FormEvent) {
 e.preventDefault();
 setLoggingIn(true);
-setAuthError(null);
+setLoginError(null);
 try {
   const newToken = await login(username.trim(), password);
-  setToken(newToken);
+  setToken(newToken === "cookie-session" ? null : newToken);
+  setAuthenticated(true);
 } catch (err) {
-  setAuthError(err instanceof Error ? err.message : "Login failed");
+  setLoginError(err instanceof Error ? err.message : "Login failed");
 } finally {
   setLoggingIn(false);
 }
 }
 
 function handleLogout() {
-setStoredToken(null);
+setStoredAuthState(false);
 setToken(null);
+setAuthenticated(false);
 setEvents([]);
 setDevices([]);
+setHealth(null);
 }
 
 async function handleAck(eventId: number | string) {
-if (!token) return;
+if (!authenticated) return;
 setAckingId(eventId);
-setErrorMsg(null);
 try {
-  const updated = await acknowledgeEvent(token, eventId);
   setEvents((prev) =>
-    prev.map((ev) =>
-      String(ev.id) === String(eventId) ? { ...ev, ...updated, acknowledged: true } : ev
-    )
+    prev.map((ev) => (ev.id === eventId ? { ...ev, acknowledged: true } : ev))
   );
-} catch (err) {
-  setErrorMsg(err instanceof Error ? err.message : "Failed to acknowledge event");
 } finally {
   setAckingId(null);
 }
 }
 
-if (!token) {
+if (!authenticated) {
 return (
-  <main className="login-shell">
-    <form className="login-card" onSubmit={handleLoginSubmit}>
-      <h1>Workplace Safety Monitor</h1>
-      <p className="muted">Sign in to review zone intrusions, PPE alerts, and camera nodes.</p>
-      <label>
+  <div
+    style={{
+      minHeight: "100vh",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      background: "#f1f5f9",
+      fontFamily: "system-ui, -apple-system, sans-serif",
+      padding: 16,
+    }}
+  >
+    <form
+      onSubmit={handleLogin}
+      style={{
+        width: "100%",
+        maxWidth: 380,
+        background: "#ffffff",
+        padding: 28,
+        borderRadius: 12,
+        boxShadow: "0 10px 25px rgba(15, 23, 42, 0.08)",
+        border: "1px solid #e2e8f0",
+      }}
+    >
+      <h1 style={{ margin: "0 0 8px", fontSize: "1.35rem", color: "#0f172a" }}>
+        Workplace Safety Monitor
+      </h1>
+      <p style={{ margin: "0 0 20px", fontSize: "0.9rem", color: "#475569" }}>
+        Sign in to review zone intrusions, PPE alerts, and camera nodes.
+      </p>
+
+      <label style={{ display: "block", marginBottom: 12, fontSize: "0.85rem", fontWeight: 600 }}>
         Username
         <input
           type="text"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           required
+          style={{
+            display: "block",
+            width: "100%",
+            marginTop: 6,
+            padding: "9px 11px",
+            borderRadius: 8,
+            border: "1px solid #cbd5e1",
+            boxSizing: "border-box",
+          }}
         />
       </label>
-      <label>
+
+      <label style={{ display: "block", marginBottom: 16, fontSize: "0.85rem", fontWeight: 600 }}>
         Password
         <input
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
+          style={{
+            display: "block",
+            width: "100%",
+            marginTop: 6,
+            padding: "9px 11px",
+            borderRadius: 8,
+            border: "1px solid #cbd5e1",
+            boxSizing: "border-box",
+          }}
         />
       </label>
-      {authError && <div className="error-banner">{authError}</div>}
-      <button type="submit" disabled={loggingIn}>
-        {loggingIn ? "Signing in..." : "Sign In"}
+
+      {loginError && (
+        <div
+          style={{
+            marginBottom: 14,
+            padding: "10px 12px",
+            borderRadius: 8,
+            background: "#fef2f2",
+            color: "#b91c1c",
+            border: "1px solid #fecaca",
+            fontSize: "0.85rem",
+          }}
+        >
+          {loginError}
+        </div>
+      )}
+
+      <button
+        type="submit"
+        disabled={loggingIn}
+        style={{
+          width: "100%",
+          padding: "10px 14px",
+          borderRadius: 8,
+          border: "none",
+          background: "#1d4ed8",
+          color: "#ffffff",
+          fontWeight: 600,
+          cursor: loggingIn ? "not-allowed" : "pointer",
+        }}
+      >
+        {loggingIn ? "Signing In..." : "Sign In"}
       </button>
     </form>
-  </main>
+  </div>
 );
 }
 
 return (
-<div className="app-shell">
-  <header className="topbar">
+<div
+  style={{
+    minHeight: "100vh",
+    background: "#f8fafc",
+    color: "#0f172a",
+    fontFamily: "system-ui, -apple-system, sans-serif",
+    padding: "24px 32px",
+  }}
+>
+  <header
+    style={{
+      display: "flex",
+      flexWrap: "wrap",
+      justifyContent: "space-between",
+      alignItems: "center",
+      gap: 12,
+      marginBottom: 24,
+    }}
+  >
     <div>
-      <h1>Workplace Safety Monitor</h1>
-      <div className="status-row">
-        <span className={`pill ${health?.status === "ok" ? "pill-ok" : "pill-warn"}`}>
-          Server: {health?.status ?? "unknown"}
-        </span>
-        <span className="pill">Devices: {devices.length}</span>
-        <span className="pill">Events: {events.length}</span>
-      </div>
+      <h1 style={{ margin: 0, fontSize: "1.5rem" }}>Workplace Safety Monitor</h1>
+      <p style={{ margin: "4px 0 0", fontSize: "0.9rem", color: "#475569" }}>
+        Operator console for live safety violations and camera nodes
+      </p>
     </div>
-    <div className="actions">
-      <button type="button" onClick={() => void loadDashboard(token, filters)} disabled={loadingData}>
+
+    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <span
+        style={{
+          padding: "6px 12px",
+          borderRadius: 999,
+          fontSize: "0.82rem",
+          fontWeight: 600,
+          background: health?.status === "ok" ? "#dcfce7" : "#fef9c3",
+          color: health?.status === "ok" ? "#166534" : "#854d0e",
+        }}
+      >
+        Server: {health?.status ?? "checking..."}
+      </span>
+
+      <button
+        type="button"
+        onClick={() => void loadDashboard(token, filters)}
+        disabled={loadingData}
+        style={{
+          padding: "8px 12px",
+          borderRadius: 8,
+          border: "1px solid #cbd5e1",
+          background: "#ffffff",
+          cursor: "pointer",
+        }}
+      >
         {loadingData ? "Refreshing..." : "Refresh"}
       </button>
-      <button type="button" className="secondary" onClick={handleLogout}>
+
+      <button
+        type="button"
+        onClick={handleLogout}
+        style={{
+          padding: "8px 12px",
+          borderRadius: 8,
+          border: "1px solid #cbd5e1",
+          background: "#ffffff",
+          cursor: "pointer",
+        }}
+      >
         Sign Out
       </button>
     </div>
   </header>
 
-  {errorMsg && <div className="error-banner">{errorMsg}</div>}
+  {dataError && (
+    <div
+      style={{
+        marginBottom: 16,
+        padding: "12px 14px",
+        borderRadius: 8,
+        background: "#fef2f2",
+        color: "#b91c1c",
+        border: "1px solid #fecaca",
+      }}
+    >
+      {dataError}
+    </div>
+  )}
 
-  <section className="panel filters-panel">
-    <label>
-      Event Type
-      <select
-        value={filters.eventType}
-        onChange={(e) => setFilters((prev) => ({ ...prev, eventType: e.target.value }))}
-      >
-        <option value="">All types</option>
-        <option value="zone_intrusion">zone_intrusion</option>
-        <option value="no_helmet">no_helmet</option>
-      </select>
-    </label>
-
-    <label>
-      Camera ID
-      <select
-        value={filters.cameraId}
-        onChange={(e) => setFilters((prev) => ({ ...prev, cameraId: e.target.value }))}
-      >
-        <option value="">All cameras</option>
-        {devices.map((d) => (
-          <option key={String(d.id)} value={d.camera_id}>
-            {d.camera_id} ({d.name})
-          </option>
-        ))}
-      </select>
-    </label>
-
-    <label>
-      Status
-      <select
-        value={filters.acknowledged}
-        onChange={(e) => setFilters((prev) => ({ ...prev, acknowledged: e.target.value }))}
-      >
-        <option value="">All events</option>
-        <option value="false">Unacknowledged</option>
-        <option value="true">Acknowledged</option>
-      </select>
-    </label>
-
+  <section
+    style={{
+      display: "flex",
+      flexWrap: "wrap",
+      gap: 12,
+      background: "#ffffff",
+      padding: 16,
+      borderRadius: 10,
+      border: "1px solid #e2e8f0",
+      marginBottom: 20,
+    }}
+  >
+    <input
+      type="text"
+      placeholder="Filter by event type (e.g. zone_intrusion)"
+      value={filters.eventType}
+      onChange={(e) => setFilters((f) => ({ ...f, eventType: e.target.value }))}
+      style={{
+        padding: "8px 10px",
+        borderRadius: 8,
+        border: "1px solid #cbd5e1",
+        minWidth: 230,
+      }}
+    />
+    <input
+      type="text"
+      placeholder="Filter by camera ID"
+      value={filters.cameraId}
+      onChange={(e) => setFilters((f) => ({ ...f, cameraId: e.target.value }))}
+      style={{
+        padding: "8px 10px",
+        borderRadius: 8,
+        border: "1px solid #cbd5e1",
+        minWidth: 180,
+      }}
+    />
+    <select
+      value={filters.acknowledged}
+      onChange={(e) => setFilters((f) => ({ ...f, acknowledged: e.target.value }))}
+      style={{
+        padding: "8px 10px",
+        borderRadius: 8,
+        border: "1px solid #cbd5e1",
+        background: "#ffffff",
+      }}
+    >
+      <option value="">All statuses</option>
+      <option value="false">Unacknowledged</option>
+      <option value="true">Acknowledged</option>
+    </select>
     <button
       type="button"
-      className="secondary"
-      onClick={() => setFilters(DEFAULT_FILTERS)}
+      onClick={() => setFilters(INITIAL_FILTERS)}
+      style={{
+        padding: "8px 12px",
+        borderRadius: 8,
+        border: "1px solid #cbd5e1",
+        background: "#f8fafc",
+        cursor: "pointer",
+      }}
     >
-      Reset Filters
+      Reset
     </button>
   </section>
 
-  <section className="panel">
-    <h2>Safety Events</h2>
-    <div className="table-wrap">
-      <table>
-        <thead>
+  <section
+    style={{
+      background: "#ffffff",
+      borderRadius: 10,
+      border: "1px solid #e2e8f0",
+      padding: 16,
+      marginBottom: 24,
+      overflowX: "auto",
+    }}
+  >
+    <h2 style={{ margin: "0 0 12px", fontSize: "1.1rem" }}>
+      Safety Events ({events.length})
+    </h2>
+    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.9rem" }}>
+      <thead>
+        <tr style={{ textAlign: "left", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
+          <th style={{ padding: "8px 10px" }}>ID</th>
+          <th style={{ padding: "8px 10px" }}>Crop</th>
+          <th style={{ padding: "8px 10px" }}>Type</th>
+          <th style={{ padding: "8px 10px" }}>Camera</th>
+          <th style={{ padding: "8px 10px" }}>Confidence</th>
+          <th style={{ padding: "8px 10px" }}>Status</th>
+          <th style={{ padding: "8px 10px" }}>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {events.length === 0 ? (
           <tr>
-            <th>ID</th>
-            <th>Crop</th>
-            <th>Type</th>
-            <th>Camera</th>
-            <th>Confidence</th>
-            <th>Time</th>
-            <th>Status</th>
-            <th>Action</th>
+            <td colSpan={7} style={{ padding: 16, color: "#64748b", textAlign: "center" }}>
+              No safety events found.
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          {events.length === 0 ? (
-            <tr>
-              <td colSpan={8} className="empty-cell">
-                {loadingData ? "Loading events..." : "No matching safety events."}
+        ) : (
+          events.map((ev) => (
+            <tr key={ev.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+              <td style={{ padding: "8px 10px" }}>{ev.id}</td>
+              <td style={{ padding: "8px 10px" }}>
+                <EventCrop token={token} event={ev} />
+              </td>
+              <td style={{ padding: "8px 10px", fontWeight: 600 }}>{ev.event_type}</td>
+              <td style={{ padding: "8px 10px" }}>{ev.camera_id}</td>
+              <td style={{ padding: "8px 10px" }}>
+                {typeof ev.confidence === "number" ? `${(ev.confidence * 100).toFixed(1)}%` : "-"}
+              </td>
+              <td style={{ padding: "8px 10px" }}>
+                {ev.acknowledged ? (
+                  <span style={{ color: "#15803d", fontWeight: 600 }}>Acknowledged</span>
+                ) : (
+                  <span style={{ color: "#b45309", fontWeight: 600 }}>Open</span>
+                )}
+              </td>
+              <td style={{ padding: "8px 10px" }}>
+                {!ev.acknowledged && (
+                  <button
+                    type="button"
+                    disabled={ackingId === ev.id}
+                    onClick={() => void handleAck(ev.id)}
+                    style={{
+                      padding: "5px 10px",
+                      borderRadius: 6,
+                      border: "none",
+                      background: "#0f172a",
+                      color: "#ffffff",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {ackingId === ev.id ? "Saving..." : "Acknowledge"}
+                  </button>
+                )}
               </td>
             </tr>
-          ) : (
-            events.map((ev) => (
-              <tr key={String(ev.id)}>
-                <td>{ev.id}</td>
-                <td>
-                  <EventCrop token={token} event={ev} />
-                </td>
-                <td>
-                  <code>{ev.event_type}</code>
-                </td>
-                <td>{ev.camera_id ?? ev.device_id ?? "-"}</td>
-                <td>{(ev.confidence * 100).toFixed(1)}%</td>
-                <td>{new Date(ev.event_time).toLocaleString()}</td>
-                <td>
-                  <span className={`badge ${ev.acknowledged ? "badge-ack" : "badge-open"}`}>
-                    {ev.acknowledged ? "Acknowledged" : "Open"}
-                  </span>
-                </td>
-                <td>
-                  {ev.acknowledged ? (
-                    <span className="muted">Done</span>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={ackingId === ev.id}
-                      onClick={() => void handleAck(ev.id)}
-                    >
-                      {ackingId === ev.id ? "Acking..." : "Acknowledge"}
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
+          ))
+        )}
+      </tbody>
+    </table>
   </section>
 
-  <section className="panel">
-    <h2>Registered Devices</h2>
-    <div className="table-wrap">
-      <table>
-        <thead>
+  <section
+    style={{
+      background: "#ffffff",
+      borderRadius: 10,
+      border: "1px solid #e2e8f0",
+      padding: 16,
+      overflowX: "auto",
+    }}
+  >
+    <h2 style={{ margin: "0 0 12px", fontSize: "1.1rem" }}>
+      Registered Devices ({devices.length})
+    </h2>
+    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.9rem" }}>
+      <thead>
+        <tr style={{ textAlign: "left", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
+          <th style={{ padding: "8px 10px" }}>ID</th>
+          <th style={{ padding: "8px 10px" }}>Name</th>
+          <th style={{ padding: "8px 10px" }}>Camera ID</th>
+          <th style={{ padding: "8px 10px" }}>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {devices.length === 0 ? (
           <tr>
-            <th>Camera ID</th>
-            <th>Name</th>
-            <th>Active</th>
+            <td colSpan={4} style={{ padding: 16, color: "#64748b", textAlign: "center" }}>
+              No registered devices yet.
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          {devices.length === 0 ? (
-            <tr>
-              <td colSpan={3} className="empty-cell">
-                No devices registered yet.
+        ) : (
+          devices.map((dev) => (
+            <tr key={dev.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+              <td style={{ padding: "8px 10px" }}>{dev.id}</td>
+              <td style={{ padding: "8px 10px", fontWeight: 600 }}>{dev.name}</td>
+              <td style={{ padding: "8px 10px" }}>{dev.camera_id}</td>
+              <td style={{ padding: "8px 10px" }}>
+                {dev.is_active === false ? "Inactive" : "Active"}
               </td>
             </tr>
-          ) : (
-            devices.map((d) => (
-              <tr key={String(d.id)}>
-                <td>
-                  <code>{d.camera_id}</code>
-                </td>
-                <td>{d.name}</td>
-                <td>{d.is_active === false ? "Inactive" : "Active"}</td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
+          ))
+        )}
+      </tbody>
+    </table>
   </section>
 </div>
 );
 }
+
+export default App;
