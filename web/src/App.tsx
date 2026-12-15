@@ -7,16 +7,15 @@ getStoredAuthState,
 getStoredToken,
 login,
 setStoredAuthState,
+  acknowledgeEvent,
 } from "./api";
 import { EventCrop } from "./EventCrop";
 import { DeviceInfo, EventFilters, HealthStatus, SafetyEvent } from "./types";
-
 const INITIAL_FILTERS: EventFilters = {
 eventType: "",
 cameraId: "",
 acknowledged: "",
 };
-
 export function App() {
 const [token, setToken] = useState<string | null>(() => getStoredToken());
 const [authenticated, setAuthenticated] = useState<boolean>(() => getStoredAuthState());
@@ -24,7 +23,6 @@ const [username, setUsername] = useState("admin");
 const [password, setPassword] = useState("AdminPass123!");
 const [loginError, setLoginError] = useState<string | null>(null);
 const [loggingIn, setLoggingIn] = useState(false);
-
 const [health, setHealth] = useState<HealthStatus | null>(null);
 const [devices, setDevices] = useState<DeviceInfo[]>([]);
 const [events, setEvents] = useState<SafetyEvent[]>([]);
@@ -32,7 +30,6 @@ const [filters, setFilters] = useState<EventFilters>(INITIAL_FILTERS);
 const [loadingData, setLoadingData] = useState(false);
 const [dataError, setDataError] = useState<string | null>(null);
 const [ackingId, setAckingId] = useState<number | string | null>(null);
-
 const loadDashboard = useCallback(
 async (activeToken: string | null, activeFilters: EventFilters) => {
   setLoadingData(true);
@@ -65,13 +62,11 @@ async (activeToken: string | null, activeFilters: EventFilters) => {
 },
 []
 );
-
 useEffect(() => {
 if (authenticated) {
   void loadDashboard(token, filters);
 }
 }, [authenticated, token, filters, loadDashboard]);
-
 async function handleLogin(e: FormEvent) {
 e.preventDefault();
 setLoggingIn(true);
@@ -86,7 +81,6 @@ try {
   setLoggingIn(false);
 }
 }
-
 function handleLogout() {
 setStoredAuthState(false);
 setToken(null);
@@ -95,19 +89,21 @@ setEvents([]);
 setDevices([]);
 setHealth(null);
 }
-
 async function handleAck(eventId: number | string) {
 if (!authenticated) return;
 setAckingId(eventId);
+setDataError(null);
 try {
-  setEvents((prev) =>
-    prev.map((ev) => (ev.id === eventId ? { ...ev, acknowledged: true } : ev))
-  );
+const updated = await acknowledgeEvent(token, eventId);
+setEvents((prev) =>
+  prev.map((ev) => (ev.id === eventId ? { ...ev, ...updated, acknowledged: true } : ev))
+);
+} catch (err) {
+setDataError(err instanceof Error ? err.message : "Failed to acknowledge event");
 } finally {
-  setAckingId(null);
+setAckingId(null);
 }
 }
-
 if (!authenticated) {
 return (
   <div
@@ -139,7 +135,6 @@ return (
       <p style={{ margin: "0 0 20px", fontSize: "0.9rem", color: "#475569" }}>
         Sign in to review zone intrusions, PPE alerts, and camera nodes.
       </p>
-
       <label style={{ display: "block", marginBottom: 12, fontSize: "0.85rem", fontWeight: 600 }}>
         Username
         <input
@@ -158,7 +153,6 @@ return (
           }}
         />
       </label>
-
       <label style={{ display: "block", marginBottom: 16, fontSize: "0.85rem", fontWeight: 600 }}>
         Password
         <input
@@ -177,7 +171,6 @@ return (
           }}
         />
       </label>
-
       {loginError && (
         <div
           style={{
@@ -193,7 +186,6 @@ return (
           {loginError}
         </div>
       )}
-
       <button
         type="submit"
         disabled={loggingIn}
@@ -214,7 +206,6 @@ return (
   </div>
 );
 }
-
 return (
 <div
   style={{
@@ -241,7 +232,6 @@ return (
         Operator console for live safety violations and camera nodes
       </p>
     </div>
-
     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
       <span
         style={{
@@ -255,7 +245,6 @@ return (
       >
         Server: {health?.status ?? "checking..."}
       </span>
-
       <button
         type="button"
         onClick={() => void loadDashboard(token, filters)}
@@ -270,7 +259,6 @@ return (
       >
         {loadingData ? "Refreshing..." : "Refresh"}
       </button>
-
       <button
         type="button"
         onClick={handleLogout}
@@ -286,7 +274,6 @@ return (
       </button>
     </div>
   </header>
-
   {dataError && (
     <div
       style={{
@@ -301,7 +288,6 @@ return (
       {dataError}
     </div>
   )}
-
   <section
     style={{
       display: "flex",
@@ -366,7 +352,6 @@ return (
       Reset
     </button>
   </section>
-
   <section
     style={{
       background: "#ffffff",
@@ -443,7 +428,6 @@ return (
       </tbody>
     </table>
   </section>
-
   <section
     style={{
       background: "#ffffff",
@@ -490,5 +474,4 @@ return (
 </div>
 );
 }
-
 export default App;

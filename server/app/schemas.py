@@ -1,59 +1,23 @@
 ﻿from datetime import datetime
-from typing import Any, Literal
-from pydantic import BaseModel, ConfigDict, Field
+from enum import Enum
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict
 
 
-EventType = Literal["no_helmet", "zone_intrusion", "no_vest"]
-
-
-class LoginRequest(BaseModel):
-    username: str = Field(..., min_length=1, max_length=64)
-    password: str = Field(..., min_length=1, max_length=256)
-
-
-class UserResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
-    username: str
-    role: Literal["admin", "viewer"]
-    created_at: datetime
-
-
-class AuthStatusResponse(BaseModel):
-    authenticated: bool
-    user: UserResponse | None = None
-
-
-class DeviceCreateRequest(BaseModel):
-    name: str = Field(..., min_length=1, max_length=100)
-    camera_id: str = Field(..., min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_-]+$")
-
-
-class DeviceUpdateRequest(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=100)
-    is_active: bool | None = None
-
-
-class DeviceResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
-    name: str
-    camera_id: str
-    is_active: bool
-    created_at: datetime
-    last_seen: datetime | None = None
-
-
-class DeviceCreatedResponse(DeviceResponse):
-    api_key: str
+class EventType(str, Enum):
+    FALL = "fall"
+    NO_HELMET = "no_helmet"
+    NO_VEST = "no_vest"
+    RESTRICTED_ZONE = "restricted_zone"
+    ZONE_INTRUSION = "zone_intrusion"
+    FIRE_SMOKE = "fire_smoke"
 
 
 class EventIngestMetadata(BaseModel):
     event_type: EventType
-    confidence: float = Field(..., ge=0.0, le=1.0)
-    bbox: dict[str, Any]
+    confidence: float
+    bbox: dict[str, Any] | list[Any] | str | None = None
     event_time: datetime
 
 
@@ -65,14 +29,15 @@ class EventResponse(BaseModel):
     camera_id: str | None = None
     event_type: EventType
     confidence: float
-    bbox_json: dict[str, Any]
+    bbox_json: dict[str, Any] | list[Any] | str | None = None
+    acknowledged: bool = False
     event_time: datetime
     created_at: datetime
     image_url: str
 
 
 class EventIngestResponse(BaseModel):
-    status: Literal["created", "duplicate_suppressed"]
+    status: str
     event: EventResponse | None = None
     similarity: float | None = None
 
@@ -84,38 +49,59 @@ class EventListResponse(BaseModel):
     offset: int
 
 
-class SearchRequest(BaseModel):
-    text: str = Field(..., min_length=1, max_length=500)
-    k: int = Field(default=10, ge=1, le=50)
-
-
 class SearchHit(BaseModel):
     event: EventResponse
     score: float
 
 
 class SearchResponse(BaseModel):
-    query: str | None = None
+    query: str
     results: list[SearchHit]
 
 
+# Replace or refine the fields below to match your auth.py, devices.py, search.py, and stats.py routes:
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    username: str
+    password: str
+
+
+class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True, extra="allow")
+
+    id: int | None = None
+    username: str | None = None
+    role: str | None = None
+
+
+class DeviceCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+
+class DeviceUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+
+class DeviceResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True, extra="allow")
+
+
+class DeviceCreatedResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True, extra="allow")
+
+
+class SearchRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+
 class HourlyStatPoint(BaseModel):
-    hour: str
-    no_helmet: int = 0
-    zone_intrusion: int = 0
-    no_vest: int = 0
+    model_config = ConfigDict(from_attributes=True, extra="allow")
 
 
 class StatsResponse(BaseModel):
-    hours: list[HourlyStatPoint]
+    model_config = ConfigDict(from_attributes=True, extra="allow")
 
 
 class AuditLogResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
-    user_id: int | None = None
-    action: str
-    detail: str
-    ip: str
-    created_at: datetime
+    model_config = ConfigDict(from_attributes=True, extra="allow")

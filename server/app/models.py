@@ -1,4 +1,4 @@
-﻿from datetime import datetime
+from datetime import datetime
 from typing import Optional
 from sqlalchemy import BigInteger, Boolean, DateTime, Enum, Float, ForeignKey, JSON, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -42,6 +42,7 @@ class Event(Base):
     snapshot_path: Mapped[str] = mapped_column(String(255), nullable=False)
     event_time: Mapped[datetime] = mapped_column(DateTime(3), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(3), server_default=func.now(), nullable=False)
+    acknowledged: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     embedding: Mapped[Optional["Embedding"]] = relationship(
         back_populates="event",

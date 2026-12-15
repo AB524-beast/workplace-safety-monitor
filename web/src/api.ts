@@ -123,32 +123,16 @@ export async function acknowledgeEvent(
 token: string | null,
 eventId: number | string
 ): Promise<SafetyEvent> {
-const candidates: Array<{ url: string; method: string }> = [
-{ url: `/api/events/${eventId}`, method: "PATCH" },
-{ url: `/api/events/${eventId}`, method: "POST" },
-{ url: `/api/events/${eventId}/ack`, method: "PATCH" },
-{ url: `/api/events/${eventId}/acknowledge`, method: "PATCH" },
-{ url: `/api/events/${eventId}/ack`, method: "POST" },
-{ url: `/api/events/${eventId}/acknowledge`, method: "POST" },
-];
-
-let lastError = "Failed to acknowledge event";
-for (const c of candidates) {
-const resp = await fetch(c.url, {
-  method: c.method,
-  credentials: "include",
-  headers: authHeaders(token, { "Content-Type": "application/json" }),
-  body: JSON.stringify({ acknowledged: true }),
+const resp = await fetch(`/api/events/${eventId}/ack`, {
+method: "PATCH",
+credentials: "include",
+headers: authHeaders(token, { "Content-Type": "application/json" }),
+body: JSON.stringify({ acknowledged: true }),
 });
-if (resp.ok) {
-  return (await resp.json()) as SafetyEvent;
+if (!resp.ok) {
+throw new Error(await parseError(resp));
 }
-lastError = await parseError(resp);
-if (resp.status !== 404 && resp.status !== 405) {
-  throw new Error(lastError);
-}
-}
-throw new Error(lastError);
+return (await resp.json()) as SafetyEvent;
 }
 export async function fetchAuthenticatedCropUrl(
 token: string | null,
