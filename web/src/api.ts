@@ -149,3 +149,63 @@ return null;
 const blob = await resp.blob();
 return URL.createObjectURL(blob);
 }
+export interface CreatedDeviceResponse {
+  id: number;
+  name: string;
+  camera_id: string;
+  is_active?: boolean;
+  api_key?: string;
+  token?: string;
+}
+
+export async function createDevice(
+  token: string | null,
+  payload: { name: string; camera_id: string }
+): Promise<CreatedDeviceResponse> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const res = await fetch("/api/devices", {
+    method: "POST",
+    headers,
+    credentials: "include",
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `Failed to register camera (${res.status})`);
+  }
+
+  return (await res.json()) as CreatedDeviceResponse;
+}
+  export async function toggleDeviceActive(
+  token: string | null,
+  deviceId: number | string,
+  isActive: boolean
+): Promise<DeviceInfo> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const res = await fetch(`/api/devices/${deviceId}`, {
+    method: "PATCH",
+    headers,
+    credentials: "include",
+    body: JSON.stringify({ is_active: isActive }),
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `Failed to update camera status (${res.status})`);
+  }
+
+  return (await res.json()) as DeviceInfo;
+}

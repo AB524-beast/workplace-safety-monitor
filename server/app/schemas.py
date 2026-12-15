@@ -78,14 +78,18 @@ class UserResponse(BaseModel):
 class DeviceCreateRequest(BaseModel):
     model_config = ConfigDict(extra="allow")
 
-
 class DeviceUpdateRequest(BaseModel):
-    model_config = ConfigDict(extra="allow")
+    name: str | None = None
+    is_active: bool | None = None
 
 
 class DeviceResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True, extra="allow")
+    model_config = ConfigDict(from_attributes=True)
 
+    id: int
+    name: str
+    camera_id: str
+    is_active: bool = True
 
 class DeviceCreatedResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True, extra="allow")

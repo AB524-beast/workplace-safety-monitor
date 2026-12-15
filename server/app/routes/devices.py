@@ -110,26 +110,25 @@ def update_device(
     db: Session = Depends(get_db),
 ) -> DeviceResponse:
     device = db.scalar(select(Device).where(Device.id == device_id))
-    if not device:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found")
+    if device is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Device not found",
+        )
 
-    changes: list[str] = []
     if payload.name is not None:
-        device.name = payload.name
-        changes.append(f"name={payload.name}")
+        device.name = payload.name.strip()
     if payload.is_active is not None:
         device.is_active = payload.is_active
-        changes.append(f"is_active={payload.is_active}")
 
-    if changes:
-        db.add(
-            AuditLog(
-                user_id=admin_user.id,
-                action="device_update",
-                detail=f"Updated device id={device.id} camera_id={device.camera_id} ({', '.join(changes)})",
-                ip=_client_ip(request),
-            )
+    db.add(
+        AuditLog(
+            user_id=admin_user.id,
+            action="device_update",
+            detail=f"Updated device id={device.id} camera_id={device.camera_id} is_active={device.is_active}",
+            ip=_client_ip(request),
         )
+    )
     db.commit()
     db.refresh(device)
     return DeviceResponse.model_validate(device)
