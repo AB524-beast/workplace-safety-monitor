@@ -1,4 +1,4 @@
-﻿from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi.errors import RateLimitExceeded
@@ -60,3 +60,4 @@ app.include_router(events.router)
 app.include_router(search.router)
 app.include_router(stats.router)
 app.include_router(ws.router)
+

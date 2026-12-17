@@ -225,3 +225,30 @@ export async function toggleDeviceActive(
 
   return (await res.json()) as DeviceInfo;
 }
+export interface RegisterResponse {
+  id: number;
+  username: string;
+  role: string;
+  message: string;
+}
+
+export async function register(
+  username: string,
+  password: string,
+  confirmPassword: string
+): Promise<RegisterResponse> {
+  const resp = await fetch(apiUrl("/api/auth/register"), {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      username: username.trim(),
+      password,
+      confirm_password: confirmPassword,
+    }),
+  });
+  if (!resp.ok) {
+    throw new Error(await parseError(resp));
+  }
+  return (await resp.json()) as RegisterResponse;
+}
