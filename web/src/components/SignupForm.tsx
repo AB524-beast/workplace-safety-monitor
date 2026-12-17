@@ -18,19 +18,31 @@ export function SignupForm({ onSuccess, onSwitchToLogin }: SignupFormProps) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
     const trimmed = username.trim();
     if (!USERNAME_RE.test(trimmed)) {
-      setError("Username must be 3-32 characters (letters, numbers, '.', '_', '-').");
+      setError("Username must be 3-32 characters (letters, numbers, '.', '_', or '-').");
       return;
     }
-    if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
-      setError("Password must be 8+ chars with uppercase, lowercase, number, and special character.");
+
+    if (
+      password.length < 8 ||
+      !/[A-Z]/.test(password) ||
+      !/[a-z]/.test(password) ||
+      !/\d/.test(password) ||
+      !/[^A-Za-z0-9]/.test(password)
+    ) {
+      setError(
+        "Password must be at least 8 characters with uppercase, lowercase, number, and special character."
+      );
       return;
     }
+
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
       return;
     }
+
     setSubmitting(true);
     try {
       await register(trimmed, password, confirmPassword);
@@ -45,23 +57,74 @@ export function SignupForm({ onSuccess, onSwitchToLogin }: SignupFormProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <h2 className="text-xl font-semibold">Create Account</h2>
-      {error && <div role="alert" className="rounded border border-red-400 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded border border-red-400 bg-red-50 p-3 text-sm text-red-700"
+        >
+          {error}
+        </div>
+      )}
+
       <div>
-        <label htmlFor="signup-username" className="block text-sm font-medium">Username</label>
-        <input id="signup-username" type="text" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required className="mt-1 w-full rounded border px-3 py-2" />
+        <label htmlFor="signup-username" className="block text-sm font-medium">
+          Username
+        </label>
+        <input
+          id="signup-username"
+          type="text"
+          autoComplete="username"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          required
+          className="mt-1 w-full rounded border px-3 py-2"
+        />
       </div>
+
       <div>
-        <label htmlFor="signup-password" className="block text-sm font-medium">Password</label>
-        <input id="signup-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required className="mt-1 w-full rounded border px-3 py-2" />
+        <label htmlFor="signup-password" className="block text-sm font-medium">
+          Password
+        </label>
+        <input
+          id="signup-password"
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          className="mt-1 w-full rounded border px-3 py-2"
+        />
       </div>
+
       <div>
-        <label htmlFor="signup-confirm" className="block text-sm font-medium">Confirm Password</label>
-        <input id="signup-confirm" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required className="mt-1 w-full rounded border px-3 py-2" />
+        <label htmlFor="signup-confirm" className="block text-sm font-medium">
+          Confirm Password
+        </label>
+        <input
+          id="signup-confirm"
+          type="password"
+          autoComplete="new-password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          required
+          className="mt-1 w-full rounded border px-3 py-2"
+        />
       </div>
-      <button type="submit" disabled={submitting} className="w-full rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50">
-        {submitting ? "Creating account..." : "Create Account"}</button>
+
+      <button
+        type="submit"
+        disabled={submitting}
+        className="w-full rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
+      >
+        {submitting ? "Creating account..." : "Create Account"}
+      </button>
+
       <p className="text-center text-sm">
-        Already have an account? <button type="button" onClick={onSwitchToLogin} className="underline">Sign in</button>
+        Already have an account?{" "}
+        <button type="button" onClick={onSwitchToLogin} className="underline">
+          Sign in
+        </button>
       </p>
     </form>
   );

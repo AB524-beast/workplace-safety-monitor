@@ -11,6 +11,7 @@ import {
   setStoredAuthState,
   toggleDeviceActive,
 } from "./api";
+import { SignupForm } from "./components/SignupForm";
 import { EventCrop } from "./EventCrop";
 import { DeviceInfo, EventFilters, HealthStatus, SafetyEvent } from "./types";
 
@@ -46,6 +47,8 @@ export function App() {
   const [password, setPassword] = useState("AdminPass123!");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
+  const [signupNotice, setSignupNotice] = useState<string | null>(null);
 
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [devices, setDevices] = useState<DeviceInfo[]>([]);
@@ -124,6 +127,7 @@ export function App() {
     setStoredAuthState(false);
     setToken(null);
     setAuthenticated(false);
+    setAuthMode("login");
     setEvents([]);
     setDevices([]);
     setHealth(null);
@@ -247,35 +251,92 @@ export function App() {
   if (!authenticated) {
     return (
       <div className="login-shell">
-        <form onSubmit={handleLogin} className="login-card">
+        <div className="login-card">
           <div className="brand-mark">SAFETY OPS CONSOLE</div>
           <h1>Workplace Safety Monitor</h1>
-          <p className="muted">
-            Sign in to review zone intrusions, PPE alerts, and camera nodes.
-          </p>
-          <label>
-            Username
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-            />
-          </label>
-          <label>
-            Password
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </label>
-          {loginError && <div className="error-banner">{loginError}</div>}
-          <button type="submit" disabled={loggingIn} className="btn-primary btn-full">
-            {loggingIn ? "Signing In..." : "Sign In"}
-          </button>
-        </form>
+
+          {authMode === "signup" ? (
+            <div style={{ marginTop: "0.75rem" }}>
+              <SignupForm
+                onSuccess={(createdUsername) => {
+                  setSignupNotice(`Account "${createdUsername}" created. Please sign in.`);
+                  setUsername(createdUsername);
+                  setPassword("");
+                  setLoginError(null);
+                  setAuthMode("login");
+                }}
+                onSwitchToLogin={() => {
+                  setLoginError(null);
+                  setAuthMode("login");
+                }}
+              />
+            </div>
+          ) : (
+            <form onSubmit={handleLogin} style={{ display: "grid", gap: "0.85rem" }}>
+              <p className="muted" style={{ margin: 0 }}>
+                Sign in to review zone intrusions, PPE alerts, and camera nodes.
+              </p>
+              {signupNotice && (
+                <div
+                  role="status"
+                  style={{
+                    padding: "0.65rem 0.8rem",
+                    borderRadius: "8px",
+                    border: "1px solid #86efac",
+                    background: "#f0fdf4",
+                    color: "#14532d",
+                    fontSize: "0.875rem",
+                  }}
+                >
+                  {signupNotice}
+                </div>
+              )}
+              <label>
+                Username
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  required
+                />
+              </label>
+              <label>
+                Password
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </label>
+              {loginError && <div className="error-banner">{loginError}</div>}
+              <button type="submit" disabled={loggingIn} className="btn-primary btn-full">
+                {loggingIn ? "Signing In..." : "Sign In"}
+              </button>
+              <p className="muted" style={{ margin: "0.25rem 0 0", textAlign: "center" }}>
+                Need an account?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginError(null);
+                    setAuthMode("signup");
+                  }}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    padding: 0,
+                    color: "#2563eb",
+                    textDecoration: "underline",
+                    cursor: "pointer",
+                    font: "inherit",
+                  }}
+                >
+                  Create account
+                </button>
+              </p>
+            </form>
+          )}
+        </div>
       </div>
     );
   }
